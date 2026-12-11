@@ -1,6 +1,6 @@
-# Te vergelijken aanpakken (11 december 2026)
+# Te vergelijken architectuurvarianten (11 december 2026)
 
-| Aanpak | Hoe het werkt | Wat een nieuw model vraagt | Status |
+| Variant | Hoe het werkt | Wat een nieuw model vraagt | Status |
 | --- | --- | --- | --- |
 | A. Baseline (if/switch) | Eén veilingklasse met op elk variatiepunt `if (model == ...)` | Overal een extra `else if` | Kern |
 | B. Strategy | Elk model is één klasse met dezelfde vaste methodes (bod valideren, winnaar bepalen, afrekenen, ...) | Eén nieuwe klasse | Kern |
@@ -14,4 +14,4 @@
 - **B** is het klassieke ontwerppatroon uit de literatuur.
 - **D** is mijn eigen idee; door het naast A en B te testen wordt de hypothese getoetst,
   niet verdedigd.
-- **C** valt af als kern om de hoeveelheid werk haalbaar te houden (4 aanpakken × 3 modellen).
+- **C** valt af als kern om de hoeveelheid werk haalbaar te houden (4 varianten × 3 modellen).

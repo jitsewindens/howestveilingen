@@ -1,3 +1,3 @@
 # Proof-of-concepts
 
-Eén map per architecturale aanpak, met dezelfde testsuite.
+Eén map per architectuurvariant, met dezelfde testsuite.
