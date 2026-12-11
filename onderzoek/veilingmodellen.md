@@ -21,8 +21,6 @@
 
 ## Waarom deze keuze
 
-- Elk variatiepunt wordt door minstens één model geraakt; meer modellen zonder nieuw
-  variatiepunt geven meer werk maar geen sterker bewijs.
+- Elk variatiepunt wordt door minstens één model geraakt.
 - Het testmodel telt niet mee tijdens het ontwerp, zodat de meting eerlijk is.
-- Eén testmodel is één meting; de kaarsveiling herhaalt de meting als er tijd is,
-  anders wordt dit als beperking vermeld.
+- Eén testmodel is één meting.
