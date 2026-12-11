@@ -15,8 +15,7 @@ toegevoegd. Hoeveel bestaande code daarvoor moet veranderen, maakt de vraag meet
 | Versie | Formulering (kort) | Waarom aangepast |
 | --- | --- | --- |
 | v1 | Welke architecturale aanpak laat toe een nieuw veilingmodel toe te voegen met zo weinig mogelijk wijzigingen aan bestaande code, en wat kost die flexibiliteit? | Te algemeen: de eis dat een tenant zelf kiest welke modellen beschikbaar zijn, ontbrak |
-| v2 | Hoe ontwerp je een bibliotheek van veilingmodellen waaruit elke tenant kiest, zodat een nieuw model kan worden toegevoegd zonder bestaande code aan te passen? | Bevatte al de oplossing (bibliotheek); daarna nog onduidelijk *waaraan* een model wordt toegevoegd |
-| v3 | Zie hierboven | Het probleem is dat modellen met eigen eigenschappen, instellingen en regels naast elkaar werken; "een model toevoegen" is de meetmethode, niet de vraag |
+| v3 | Zie hierboven | Het probleem is dat modellen met eigen eigenschappen, instellingen en regels naast elkaar werken; "een model toevoegen" is de meetmethode.
 
 ## Open punten
 
