@@ -8,7 +8,7 @@
 | All-pay | Test (pas na het ontwerp) | Iedere bieder betaalt zijn bod |
 | Kaarsveiling | Optioneel tweede test | Eindigt op een willekeurig moment |
 
-## Dekking van de variatiepunten (uit de Event Storming)
+## Dekking van de variatiepunten
 
 | Variatiepunt | Gedekt door |
 | --- | --- |
