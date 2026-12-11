@@ -3,8 +3,8 @@
 | Model | Rol | Waarin het anders is |
 | --- | --- | --- |
 | Engels (eBay-stijl) | Ontwerp | Basis uit de opdracht: stijgende biedingen, anti-sniping |
-| Nederlands | Ontwerp | Prijs daalt; het eerste bod wint meteen |
-| Vickrey | Ontwerp | Biedingen verborgen; winnaar betaalt het tweede hoogste bod |
+| Nederlands | Ontwerp | Prijs daalt. Het eerste bod wint meteen |
+| Vickrey | Ontwerp | Biedingen verborgen. Winnaar betaalt het tweede hoogste bod |
 | All-pay | Test (pas na het ontwerp) | Iedere bieder betaalt zijn bod |
 | Kaarsveiling | Optioneel tweede test | Eindigt op een willekeurig moment |
 
