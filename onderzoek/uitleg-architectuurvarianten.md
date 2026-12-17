@@ -204,4 +204,48 @@ een kleine kern uitgebreid wordt met inplugbare componenten.
 
 ## Hexagonale architectuur
 
-Nog uit te werken.
+De hexagonale architectuur, ook bekend als "Ports and Adapters", plaatst de bedrijfslogica
+in het midden van een applicatie en houdt ze los van de buitenwereld. Gebruikersinterface,
+database en andere externe systemen bevinden zich aan de rand en zijn vervangbaar zonder dat
+de bedrijfslogica verandert.
+
+```
+   Website / API          Database            WebSockets
+        │                    │                    │
+    [adapter]            [adapter]            [adapter]
+        │                    │                    │
+      (port)               (port)               (port)
+        └──────────────┐     │     ┌──────────────┘
+                   ┌───┴─────┴─────┴───┐
+                   │      DOMEIN       │
+                   │  veilingregels    │
+                   └───────────────────┘
+```
+
+De architectuur bestaat uit drie onderdelen:
+
+| Onderdeel | Rol |
+| --- | --- |
+| Domein | De bedrijfsregels, zonder afhankelijkheid van database of framework |
+| Port | Een interface die het domein zelf vastlegt voor wat het van buitenaf nodig heeft of aanbiedt |
+| Adapter | Een concrete uitwerking van een port voor een specifieke technologie |
+
+```ts
+// port: vastgelegd door het domein
+interface VeilingRepository {
+  bewaar(veiling: Veiling): void;
+  vind(id: string): Veiling;
+}
+
+// adapter: concrete technologie aan de rand
+class PostgresVeilingRepository implements VeilingRepository { /* ... */ }
+
+// adapter voor tests: zonder database
+class InMemoryVeilingRepository implements VeilingRepository { /* ... */ }
+```
+
+Omdat het domein enkel van zijn eigen ports afhangt, kan het afzonderlijk gebouwd en getest
+worden, bijvoorbeeld met een adapter die gegevens in het geheugen bewaart in plaats van in
+een database.
+
+De architectuur werd beschreven door Alistair Cockburn (2005).
