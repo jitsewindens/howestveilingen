@@ -1,46 +1,33 @@
-# Uitleg van de architectuurvarianten
+# Architectuurvarianten voor variabel gedrag
 
-Werknotities om te begrijpen wat elke variant is, waarom ze in het onderzoek zit en hoe ze
-er in code uitziet. De codevoorbeelden zijn vereenvoudigd (TypeScript-achtig) en dienen
-alleen ter illustratie. De genoemde bronnen worden nog opgezocht en samengevat in de
-literatuurstudie.
-
-Besproken op 17 december 2026.
-
----
-
-## Hoe alles samenhangt
-
-1. **Het probleem:** veilingmodellen verschillen op veel plaatsen. Wie dat naïef bouwt, moet
-   bij elk nieuw model overal code aanpassen (**shotgun surgery**).
-2. **Het doel:** code die uitbreidbaar is zonder ze aan te passen (**Open/Closed-principe**).
-3. **De mogelijke oplossingen:** de architectuurvarianten A, B, C en D.
-4. **Het kader:** de domeinlaag van een **hexagonale architectuur**, verplicht in de opdracht.
+De codevoorbeelden zijn vereenvoudigd en in TypeScript-achtige syntax geschreven.
 
 ---
 
 ## Open/Closed-principe
 
-**Wat:** code moet open zijn voor uitbreiding, maar gesloten voor aanpassing. Nieuw gedrag
-voeg je toe met nieuwe code, zonder bestaande, werkende code te wijzigen.
+Het Open/Closed-principe stelt dat softwarecomponenten open moeten zijn voor uitbreiding,
+maar gesloten voor aanpassing. Nieuw gedrag wordt toegevoegd door nieuwe code te schrijven,
+zonder bestaande, werkende code te wijzigen.
 
-**Waarom belangrijk:** elke aanpassing aan bestaande code kan iets breken dat al werkte. Wie
-Vickrey toevoegt en daarvoor `bepaalWinnaar()` moet wijzigen, riskeert fouten in de Engelse
-veiling.
+Het principe vertrekt van het risico dat elke aanpassing aan bestaande code met zich
+meebrengt. Code die al getest is en werkt, kan bij een wijziging opnieuw fouten bevatten.
+Een systeem dat uitgebreid kan worden zonder bestaande onderdelen te raken, beperkt dat
+risico en de hoeveelheid hertesten.
 
-**In dit onderzoek:**
-- Gesloten: de code van Engels, Nederlands en Vickrey, die werkt en getest is.
-- Open: All-pay toevoegen zonder die drie aan te raken.
-
-**Op te zoeken bronnen:** Bertrand Meyer, Robert C. Martin.
+Het principe werd geformuleerd door Bertrand Meyer en later populair gemaakt door
+Robert C. Martin als onderdeel van de SOLID-principes.
 
 ---
 
-## Shotgun surgery en variant A (baseline)
+## Shotgun surgery en conditionele logica
 
-**Wat:** een "code smell" waarbij één wijziging aanpassingen op veel plaatsen tegelijk vraagt.
+Shotgun surgery is een "code smell": een kenmerk van code dat wijst op een ontwerpprobleem.
+Er is sprake van shotgun surgery wanneer één wijziging aanpassingen op veel verschillende
+plaatsen tegelijk vereist.
 
-**Variant A** bouwt alles in één veilingklasse met een `if` per model op elk variatiepunt:
+Een veelvoorkomende oorzaak is conditionele logica die op meerdere plaatsen op hetzelfde type
+controleert:
 
 ```ts
 class Veiling {
@@ -63,27 +50,30 @@ class Veiling {
 }
 ```
 
-**Gevolg:** de regels van één model staan verspreid over de hele klasse. Een nieuw model
-betekent in elke methode een extra `else if`.
+Het gedrag van één type staat hierbij verspreid over meerdere methodes. Een nieuw type
+toevoegen vereist een extra tak in elke methode die op het type controleert.
 
-**Waarom in het onderzoek:** vergelijkingspunt. Zonder A kan niet aangetoond worden dat de
-andere varianten iets oplossen.
+De gebruikelijke refactoring hiervoor is "Replace Conditional with Polymorphism": elke tak
+wordt een eigen klasse die het gedrag zelf implementeert. De aanroepende code roept dan één
+methode aan, en het juiste gedrag volgt uit het object. Dit mechanisme heet polymorfisme.
 
-**Op te zoeken bron:** Martin Fowler, *Refactoring* (shotgun surgery, "Replace Conditional
-with Polymorphism").
+Beide begrippen worden beschreven door Martin Fowler in *Refactoring*.
 
 ---
 
-## Variant B: Strategy pattern
+## Strategy pattern
 
-**Wat:** een taak die op verschillende manieren kan gebeuren, waarbij elke manier een eigen
-uitwisselbare klasse ("strategie") is.
+Het Strategy pattern definieert een familie van algoritmen, kapselt elk ervan in in een
+eigen klasse en maakt ze onderling uitwisselbaar. Het algoritme kan zo variëren onafhankelijk
+van de code die het gebruikt.
 
-| Onderdeel | Betekenis | In dit onderzoek |
-| --- | --- | --- |
-| Interface | De afspraak: welke methodes elke strategie heeft | `VeilingModel` |
-| Concrete strategieën | Eén klasse per manier | `Engels`, `Nederlands`, `Vickrey` |
-| Context | Gebruikt een strategie zonder te weten welke | `Veiling` |
+Het patroon bestaat uit drie onderdelen:
+
+| Onderdeel | Rol |
+| --- | --- |
+| Strategy (interface) | Legt vast welke methodes elke strategie aanbiedt |
+| Concrete strategieën | Eén klasse per variant van het algoritme |
+| Context | Gebruikt een strategie via de interface, zonder te weten welke |
 
 ```ts
 interface VeilingModel {
@@ -92,54 +82,46 @@ interface VeilingModel {
   rekenAf(): Betaling[];
 }
 
-class Engels     implements VeilingModel { /* alle regels van Engels */ }
-class Nederlands implements VeilingModel { /* alle regels van Nederlands */ }
-class Vickrey    implements VeilingModel { /* alle regels van Vickrey */ }
+class Engels     implements VeilingModel { /* regels van de Engelse veiling */ }
+class Nederlands implements VeilingModel { /* regels van de Nederlandse veiling */ }
 
 class Veiling {
-  constructor(private model: VeilingModel) {}   // de veiling HEEFT een model
+  constructor(private model: VeilingModel) {}
 }
 ```
 
-**Eén interface voor alle modellen.** Elke klasse vult alle methodes in, ook als een methode
-voor dat model weinig betekent.
+De context bevat een strategie in plaats van ervan over te erven. Dit principe staat bekend
+als "composition over inheritance" en maakt het mogelijk de strategie te wisselen zonder de
+context te wijzigen.
 
-**Zwak punt:** heeft een nieuw model iets nodig wat de interface niet kent (bv. "alle bieders
-betalen"), dan verandert de interface en moeten alle bestaande klassen mee veranderen.
-Daarnaast wordt gelijke logica vaak gekopieerd tussen modellen (bv. "één geheim bod" bij
-Vickrey en All-pay).
+Alle concrete strategieën volgen dezelfde interface. Een nieuwe variant die gedrag vereist
+dat de interface niet voorziet, leidt tot een wijziging van de interface en daarmee van alle
+bestaande strategieën. Logica die in meerdere varianten gelijk is, wordt binnen dit patroon
+niet automatisch gedeeld.
 
-**Op te zoeken bron:** Gamma, Helm, Johnson & Vlissides, *Design Patterns* (1994).
+Het patroon is beschreven in *Design Patterns: Elements of Reusable Object-Oriented Software*
+(1994) van Gamma, Helm, Johnson en Vlissides, ook bekend als de "Gang of Four".
 
 ---
 
-## Variant C: policy-compositie
+## Policy-compositie
 
-**Wat:** het gedrag wordt opgeknipt in kleine regels, één per variatiepunt. Een model is een
-combinatie van zulke regels.
-
-| Regel | Varianten |
-| --- | --- |
-| Bodregel | hoger dan vorig bod · eerste bod wint · één geheim bod |
-| Zichtbaarheid | open · verborgen |
-| Eindregel | vaste tijd + anti-sniping · bij eerste bod · willekeurig moment |
-| Prijsregel | eigen bod · tweede hoogste bod · huidige klokprijs |
-| Afrekenregel | enkel winnaar betaalt · iedereen betaalt |
+Bij policy-compositie wordt gedrag opgesplitst in kleine, afzonderlijke regels (policies),
+elk met een eigen interface en één verantwoordelijkheid. Een volledig gedrag ontstaat door
+een combinatie van zulke regels samen te stellen.
 
 ```ts
-// kleine interfaces, één per regel
 interface BodRegel     { isGeldig(bod: Bod, veiling: Veiling): boolean; }
 interface PrijsRegel   { bepaalPrijs(biedingen: Bod[]): number; }
 interface AfrekenRegel { rekenAf(biedingen: Bod[], winnaar: Bod, prijs: number): Betaling[]; }
 
-// varianten van regels
 class HogerDanVorigBod      implements BodRegel     { /* ... */ }
 class EenGeheimBodPerBieder implements BodRegel     { /* ... */ }
 class EigenBod              implements PrijsRegel   { /* ... */ }
 class TweedeHoogsteBod      implements PrijsRegel   { /* ... */ }
 class EnkelWinnaarBetaalt   implements AfrekenRegel { /* ... */ }
+class IedereenBetaalt       implements AfrekenRegel { /* ... */ }
 
-// een model is een combinatie
 class VeilingModel {
   constructor(public bodRegel: BodRegel, public prijsRegel: PrijsRegel,
               public afrekenRegel: AfrekenRegel) {}
@@ -147,61 +129,54 @@ class VeilingModel {
 
 const engels  = new VeilingModel(new HogerDanVorigBod(),      new EigenBod(),         new EnkelWinnaarBetaalt());
 const vickrey = new VeilingModel(new EenGeheimBodPerBieder(), new TweedeHoogsteBod(), new EnkelWinnaarBetaalt());
+const allPay  = new VeilingModel(new EenGeheimBodPerBieder(), new EigenBod(),         new IedereenBetaalt());
+```
 
-// de veiling vraagt het aan de juiste regel, zonder if per model
+De gebruikende code vraagt elke beslissing aan de bijhorende regel en controleert nergens
+op het type:
+
+```ts
 class Veiling {
   constructor(private model: VeilingModel) {}
+
   plaatsBod(bod: Bod) {
     if (!this.model.bodRegel.isGeldig(bod, this)) throw new Error("Bod geweigerd");
   }
 }
 ```
 
-**All-pay toevoegen:**
+Een regel die in meerdere varianten voorkomt, bestaat maar één keer en wordt hergebruikt.
+Een wijziging aan één soort regel raakt enkel de klassen van die soort. Daartegenover staan
+een groter aantal kleine klassen en het risico op combinaties van regels die samen geen
+zinvol geheel vormen.
 
-```ts
-class IedereenBetaalt implements AfrekenRegel { /* elke bieder betaalt zijn bod */ }
-
-const allPay = new VeilingModel(new EenGeheimBodPerBieder(), new EigenBod(), new IedereenBetaalt());
-```
-
-**Verschil met B:**
-
-| | Variant B | Variant C |
-| --- | --- | --- |
-| Wat je schrijft voor All-pay | Een volledige nieuwe klasse met alle methodes | Alleen de nieuwe afrekenregel + een combinatie |
-| Gedeelde logica (bv. "één geheim bod") | Opnieuw geschreven of gekopieerd | Hergebruikt |
-| Als iets niet in de interface past | De ene grote interface verandert, alle modellen moeten mee | Alleen de kleine interface van die regel verandert |
-
-**Nadelen:** meer kleine klassen (moeilijker om één model in één oogopslag te zien) en niet
-elke combinatie is zinvol, wat extra bewaking vraagt.
-
-**Mogelijk probleem al zichtbaar:** de veiling gaat ervan uit dat het hoogste bod wint. Bij
-de Nederlandse veiling wint het eerste bod, dus daar is ook een "winnaarregel" nodig.
-
-**Op te zoeken bronnen:** Eric Evans, *Domain-Driven Design* (policy, specification pattern),
-Robert C. Martin (Interface Segregation Principle).
+De term "policy" voor een afzonderlijk gemodelleerde bedrijfsregel komt uit *Domain-Driven
+Design* (2003) van Eric Evans. Verwant zijn het Specification pattern van Evans en Fowler,
+dat bedrijfsregels als combineerbare objecten modelleert, en het Interface Segregation
+Principle van Robert C. Martin, dat meerdere kleine interfaces verkiest boven één grote.
 
 ---
 
-## Variant D: plugin-bibliotheek met schema
+## Plugin-architectuur met schema
 
-**Drie delen:**
-
-1. **Plugin:** een veilingmodel als zelfstandig pakketje dat zichzelf beschrijft.
+Een plugin-architectuur bestaat uit een kern die functionaliteit laat toevoegen via
+afzonderlijke uitbreidingen (plugins). De kern kent de plugins niet op voorhand. Plugins
+melden zich aan bij een register, en de kern gebruikt ze via een vaste interface.
 
 ```ts
 interface VeilingPlugin {
-  id: string;                  // "vickrey"
-  naam: string;                // "Vickrey-veiling"
-  instellingenSchema: Schema;  // welke instellingen de verkoper invult
+  id: string;
+  naam: string;
+  instellingenSchema: Schema;
   maakVeiling(instellingen): Veiling;
 }
+
+bibliotheek.registreer(engelsPlugin);
+bibliotheek.registreer(vickreyPlugin);
 ```
 
-2. **Schema:** de instellingen van een model als beschrijving in plaats van code, bv. in
-   JSON Schema. De frontend bouwt er automatisch een formulier mee, de backend controleert
-   er de ingevulde waarden mee.
+Een schema beschrijft in gegevens welke instellingen een plugin verwacht, in plaats van dat
+in code vast te leggen. JSON Schema is daarvoor een veelgebruikte standaard:
 
 ```json
 {
@@ -211,25 +186,22 @@ interface VeilingPlugin {
 }
 ```
 
-3. **Bibliotheek:** een register van alle plugins, waaruit elke tenant kiest.
+Hetzelfde schema kan zowel gebruikt worden om een invoerformulier automatisch op te bouwen
+als om ingevulde waarden te valideren. Een nieuwe plugin met een eigen schema vereist dan
+geen nieuw formulier en geen nieuwe validatiecode.
 
-```ts
-bibliotheek.registreer(engelsPlugin);
-bibliotheek.registreer(vickreyPlugin);
+Het register maakt het ook mogelijk om per gebruiker of per organisatie een selectie van
+beschikbare plugins bij te houden.
 
-tenant.actieveModellen = ["engels", "vickrey"];
-```
+De plugin-architectuur legt niet vast hoe het gedrag binnen een plugin georganiseerd is.
+Daarvoor kan elk ander patroon gebruikt worden.
 
-**Belangrijk inzicht:** hoe het gedrag binnen een plugin werkt (`maakVeiling()`), legt D niet
-vast. Daarbinnen kan B of C zitten. D gaat vooral over registratie, keuze per tenant en
-instellingen. Daarom wordt D in fase 2 gebouwd op de beste variant uit fase 1
-(zie `architectuurvarianten.md`).
-
-**Op te zoeken bronnen:** Martin Fowler, *Patterns of Enterprise Application Architecture*
-(Plugin), Mark Richards (microkernel-architectuur), de JSON Schema-specificatie.
+Het Plugin pattern is beschreven door Martin Fowler in *Patterns of Enterprise Application
+Architecture* (2002). Mark Richards beschrijft de verwante microkernel-architectuur, waarbij
+een kleine kern uitgebreid wordt met inplugbare componenten.
 
 ---
 
 ## Hexagonale architectuur
 
-Nog te bespreken.
+Nog uit te werken.
