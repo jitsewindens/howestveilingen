@@ -30,22 +30,22 @@ Een veelvoorkomende oorzaak is conditionele logica die op meerdere plaatsen op h
 controleert:
 
 ```ts
-class Veiling {
-  model: "engels" | "nederlands";
+class Auction {
+  model: "english" | "dutch";
 
-  plaatsBod(bod) {
-    if (this.model === "engels") { /* hoger dan huidig bod */ }
-    else if (this.model === "nederlands") { /* eerste bod wint */ }
+  placeBid(bid) {
+    if (this.model === "english") { /* higher than current bid */ }
+    else if (this.model === "dutch") { /* first bid wins */ }
   }
 
-  bepaalWinnaar() {
-    if (this.model === "engels") { /* hoogste bod */ }
-    else if (this.model === "nederlands") { /* eerste bieder */ }
+  determineWinner() {
+    if (this.model === "english") { /* highest bid */ }
+    else if (this.model === "dutch") { /* first bidder */ }
   }
 
-  rekenAf() {
-    if (this.model === "engels") { /* winnaar betaalt eigen bod */ }
-    else if (this.model === "nederlands") { /* winnaar betaalt klokprijs */ }
+  settle() {
+    if (this.model === "english") { /* winner pays own bid */ }
+    else if (this.model === "dutch") { /* winner pays clock price */ }
   }
 }
 ```
@@ -76,17 +76,17 @@ Het patroon bestaat uit drie onderdelen:
 | Context | Gebruikt een strategie via de interface, zonder te weten welke |
 
 ```ts
-interface VeilingModel {
-  plaatsBod(bod: Bod): void;
-  bepaalWinnaar(): Bod;
-  rekenAf(): Betaling[];
+interface AuctionModel {
+  placeBid(bid: Bid): void;
+  determineWinner(): Bid;
+  settle(): Payment[];
 }
 
-class Engels     implements VeilingModel { /* regels van de Engelse veiling */ }
-class Nederlands implements VeilingModel { /* regels van de Nederlandse veiling */ }
+class English implements AuctionModel { /* rules of the English auction */ }
+class Dutch   implements AuctionModel { /* rules of the Dutch auction */ }
 
-class Veiling {
-  constructor(private model: VeilingModel) {}
+class Auction {
+  constructor(private model: AuctionModel) {}
 }
 ```
 
@@ -111,36 +111,36 @@ elk met een eigen interface en één verantwoordelijkheid. Een volledig gedrag o
 een combinatie van zulke regels samen te stellen.
 
 ```ts
-interface BodRegel     { isGeldig(bod: Bod, veiling: Veiling): boolean; }
-interface PrijsRegel   { bepaalPrijs(biedingen: Bod[]): number; }
-interface AfrekenRegel { rekenAf(biedingen: Bod[], winnaar: Bod, prijs: number): Betaling[]; }
+interface BidRule        { isValid(bid: Bid, auction: Auction): boolean; }
+interface PriceRule      { determinePrice(bids: Bid[]): number; }
+interface SettlementRule { settle(bids: Bid[], winner: Bid, price: number): Payment[]; }
 
-class HogerDanVorigBod      implements BodRegel     { /* ... */ }
-class EenGeheimBodPerBieder implements BodRegel     { /* ... */ }
-class EigenBod              implements PrijsRegel   { /* ... */ }
-class TweedeHoogsteBod      implements PrijsRegel   { /* ... */ }
-class EnkelWinnaarBetaalt   implements AfrekenRegel { /* ... */ }
-class IedereenBetaalt       implements AfrekenRegel { /* ... */ }
+class HigherThanPreviousBid  implements BidRule        { /* ... */ }
+class OneSealedBidPerBidder  implements BidRule        { /* ... */ }
+class OwnBid                 implements PriceRule      { /* ... */ }
+class SecondHighestBid       implements PriceRule      { /* ... */ }
+class OnlyWinnerPays         implements SettlementRule { /* ... */ }
+class EveryonePays           implements SettlementRule { /* ... */ }
 
-class VeilingModel {
-  constructor(public bodRegel: BodRegel, public prijsRegel: PrijsRegel,
-              public afrekenRegel: AfrekenRegel) {}
+class AuctionModel {
+  constructor(public bidRule: BidRule, public priceRule: PriceRule,
+              public settlementRule: SettlementRule) {}
 }
 
-const engels  = new VeilingModel(new HogerDanVorigBod(),      new EigenBod(),         new EnkelWinnaarBetaalt());
-const vickrey = new VeilingModel(new EenGeheimBodPerBieder(), new TweedeHoogsteBod(), new EnkelWinnaarBetaalt());
-const allPay  = new VeilingModel(new EenGeheimBodPerBieder(), new EigenBod(),         new IedereenBetaalt());
+const english = new AuctionModel(new HigherThanPreviousBid(), new OwnBid(),           new OnlyWinnerPays());
+const vickrey = new AuctionModel(new OneSealedBidPerBidder(), new SecondHighestBid(), new OnlyWinnerPays());
+const allPay  = new AuctionModel(new OneSealedBidPerBidder(), new OwnBid(),           new EveryonePays());
 ```
 
 De gebruikende code vraagt elke beslissing aan de bijhorende regel en controleert nergens
 op het type:
 
 ```ts
-class Veiling {
-  constructor(private model: VeilingModel) {}
+class Auction {
+  constructor(private model: AuctionModel) {}
 
-  plaatsBod(bod: Bod) {
-    if (!this.model.bodRegel.isGeldig(bod, this)) throw new Error("Bod geweigerd");
+  placeBid(bid: Bid) {
+    if (!this.model.bidRule.isValid(bid, this)) throw new Error("Bid rejected");
   }
 }
 ```
@@ -164,15 +164,15 @@ afzonderlijke uitbreidingen (plugins). De kern kent de plugins niet op voorhand.
 melden zich aan bij een register, en de kern gebruikt ze via een vaste interface.
 
 ```ts
-interface VeilingPlugin {
+interface AuctionPlugin {
   id: string;
-  naam: string;
-  instellingenSchema: Schema;
-  maakVeiling(instellingen): Veiling;
+  name: string;
+  settingsSchema: Schema;
+  createAuction(settings): Auction;
 }
 
-bibliotheek.registreer(engelsPlugin);
-bibliotheek.registreer(vickreyPlugin);
+library.register(englishPlugin);
+library.register(vickreyPlugin);
 ```
 
 Een schema beschrijft in gegevens welke instellingen een plugin verwacht, in plaats van dat
@@ -180,9 +180,9 @@ in code vast te leggen. JSON Schema is daarvoor een veelgebruikte standaard:
 
 ```json
 {
-  "startprijs":     { "type": "number", "minimum": 0 },
-  "prijsdaling":    { "type": "number", "minimum": 1 },
-  "stapInSeconden": { "type": "integer" }
+  "startingPrice":  { "type": "number", "minimum": 0 },
+  "priceDecrement": { "type": "number", "minimum": 1 },
+  "stepInSeconds":  { "type": "integer" }
 }
 ```
 
@@ -217,8 +217,8 @@ de bedrijfslogica verandert.
       (port)               (port)               (port)
         └──────────────┐     │     ┌──────────────┘
                    ┌───┴─────┴─────┴───┐
-                   │      DOMEIN       │
-                   │  veilingregels    │
+                   │      DOMAIN       │
+                   │   auction rules   │
                    └───────────────────┘
 ```
 
@@ -231,17 +231,17 @@ De architectuur bestaat uit drie onderdelen:
 | Adapter | Een concrete uitwerking van een port voor een specifieke technologie |
 
 ```ts
-// port: vastgelegd door het domein
-interface VeilingRepository {
-  bewaar(veiling: Veiling): void;
-  vind(id: string): Veiling;
+// port: defined by the domain
+interface AuctionRepository {
+  save(auction: Auction): void;
+  find(id: string): Auction;
 }
 
-// adapter: concrete technologie aan de rand
-class PostgresVeilingRepository implements VeilingRepository { /* ... */ }
+// adapter: concrete technology at the edge
+class PostgresAuctionRepository implements AuctionRepository { /* ... */ }
 
-// adapter voor tests: zonder database
-class InMemoryVeilingRepository implements VeilingRepository { /* ... */ }
+// adapter for tests: no database
+class InMemoryAuctionRepository implements AuctionRepository { /* ... */ }
 ```
 
 Omdat het domein enkel van zijn eigen ports afhangt, kan het afzonderlijk gebouwd en getest
