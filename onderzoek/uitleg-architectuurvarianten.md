@@ -1,5 +1,6 @@
 # Architectuurvarianten voor variabel gedrag
 
+Gecontroleerd tegen de bronnen in `bronnen/architectuurvarianten.md` (17 december 2026).
 De codevoorbeelden zijn vereenvoudigd en in TypeScript-achtige syntax geschreven.
 
 ---
@@ -57,7 +58,9 @@ De gebruikelijke refactoring hiervoor is "Replace Conditional with Polymorphism"
 wordt een eigen klasse die het gedrag zelf implementeert. De aanroepende code roept dan één
 methode aan, en het juiste gedrag volgt uit het object. Dit mechanisme heet polymorfisme.
 
-Beide begrippen worden beschreven door Martin Fowler in *Refactoring*.
+De term "code smell" werd bedacht door Kent Beck. Shotgun surgery en de refactoring
+"Replace Conditional with Polymorphism" worden beschreven in *Refactoring: Improving the
+Design of Existing Code* (1999) van Martin Fowler, geschreven samen met Kent Beck.
 
 ---
 
@@ -100,7 +103,8 @@ bestaande strategieën. Logica die in meerdere varianten gelijk is, wordt binnen
 niet automatisch gedeeld.
 
 Het patroon is beschreven in *Design Patterns: Elements of Reusable Object-Oriented Software*
-(1994) van Gamma, Helm, Johnson en Vlissides, ook bekend als de "Gang of Four".
+(1994) van Gamma, Helm, Johnson en Vlissides, ook bekend als de "Gang of Four". Daar staat
+ook een andere naam voor het patroon vermeld: Policy.
 
 ---
 
@@ -150,10 +154,12 @@ Een wijziging aan één soort regel raakt enkel de klassen van die soort. Daarte
 een groter aantal kleine klassen en het risico op combinaties van regels die samen geen
 zinvol geheel vormen.
 
-De term "policy" voor een afzonderlijk gemodelleerde bedrijfsregel komt uit *Domain-Driven
-Design* (2003) van Eric Evans. Verwant zijn het Specification pattern van Evans en Fowler,
-dat bedrijfsregels als combineerbare objecten modelleert, en het Interface Segregation
-Principle van Robert C. Martin, dat meerdere kleine interfaces verkiest boven één grote.
+"Policy" is in *Design Patterns* (1994) een andere naam voor het Strategy pattern.
+Policy-compositie past dat patroon toe op meerdere kleine onderdelen in plaats van op één
+geheel. Verwant zijn het Specification pattern van Eric Evans en Martin Fowler (1997), dat
+bedrijfsregels als combineerbare objecten modelleert en ook beschreven wordt in Evans'
+*Domain-Driven Design*, en het Interface Segregation Principle van Robert C. Martin, dat
+meerdere kleine interfaces verkiest boven één grote.
 
 ---
 
@@ -196,8 +202,9 @@ beschikbare plugins bij te houden.
 De plugin-architectuur legt niet vast hoe het gedrag binnen een plugin georganiseerd is.
 Daarvoor kan elk ander patroon gebruikt worden.
 
-Het Plugin pattern is beschreven door Martin Fowler in *Patterns of Enterprise Application
-Architecture* (2002). Mark Richards beschrijft de verwante microkernel-architectuur, waarbij
+Het Plugin pattern is opgenomen in *Patterns of Enterprise Application Architecture* van
+Martin Fowler, in een hoofdstuk geschreven door David Rice en Matt Foemmel. Mark Richards
+beschrijft de verwante microkernel-architectuur, ook "plug-in architecture" genoemd, waarbij
 een kleine kern uitgebreid wordt met inplugbare componenten.
 
 ---
@@ -248,4 +255,5 @@ Omdat het domein enkel van zijn eigen ports afhangt, kan het afzonderlijk gebouw
 worden, bijvoorbeeld met een adapter die gegevens in het geheugen bewaart in plaats van in
 een database.
 
-De architectuur werd beschreven door Alistair Cockburn (2005).
+De architectuur werd bedacht door Alistair Cockburn. Hij sprak er rond 1998 al over en gaf
+het patroon in 2005 de naam "Ports and Adapters".
